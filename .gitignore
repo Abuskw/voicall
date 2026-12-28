@@ -1,0 +1,45 @@
+# ========== SECRETS — NEVER COMMIT ==========
+.env
+.env.*
+!.env.example
+**/firebase-service-account.json
+**/google-services.json
+**/*.keystore
+**/*.jks
+
+# ========== NODE / BACKEND ==========
+node_modules/
+**/node_modules/
+backend/dist/
+backend/.cache/
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# ========== ANDROID ==========
+.gradle/
+gradle/.gradle/
+app/build/
+build/
+captures/
+.cxx/
+.externalNativeBuild/
+local.properties
+*.iml
+
+# ========== KOTLIN ==========
+.kotlin/
+**/.kotlin/
+
+# ========== IDE ==========
+.idea/
+**/.idea/
+.vscode/
+*.swp
+
+# ========== AI-TOOL SKILL FILES (optional) ==========
+**/.claude/
+**/.agents/
+
+# ========== OS ==========
+.DS_Store
+Thumbs.db
