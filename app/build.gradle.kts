@@ -21,7 +21,7 @@ android {
         buildConfigField(
             "String",
             "API_BASE_URL",
-            "\"http://10.198.33.212:3000/\""
+            "\"https://voicall-api.onrender.com/\""
         )
     }
 
