@@ -107,7 +107,11 @@ async verifyOtp(rawPhone: string, code: string) {
   let user: User | null = null;
 
   // DEV BYPASS — remove before production
-  if (process.env.NODE_ENV !== 'production' && process.env.DEV_OTP_BYPASS === 'true' && pin === '123456') {
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    process.env.DEV_OTP_BYPASS === 'true' &&
+    code === '123456'
+  ) {
     user = await this.users.findOne({ where: { phone } });
     if (!user) {
       user = await this.users.save(
