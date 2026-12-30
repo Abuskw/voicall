@@ -100,7 +100,7 @@ async uploadAvatar(
     return { ok: true };
   }
 
-async verifyOtp(rawPhone: string, code: string) {
+async verifyOtp(rawPhone: string, pin: string) {
   if (!rawPhone || !code) throw new HttpException('phone and verification code required', 400);
   const phone = this.normalize(rawPhone);
 
