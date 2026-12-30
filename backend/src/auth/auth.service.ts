@@ -101,7 +101,12 @@ async uploadAvatar(
   }
 
 async verifyOtp(rawPhone: string, pin: string) {
-  if (!rawPhone || !code) throw new HttpException('phone and verification code required', 400);
+ if (!rawPhone || !pin) {
+  throw new HttpException(
+    'phone and verification code required',
+    400,
+  );
+}
   const phone = this.normalize(rawPhone);
 
   let user: User | null = null;
@@ -117,7 +122,7 @@ async verifyOtp(rawPhone: string, pin: string) {
   } else {
     const pinId = await this.redis.get(`otp:${phone}`);
     if (!pinId) throw new HttpException('OTP expired', 400);
-    const { verified } = await this.termii.verifyOtp(pinId, code);
+   const { verified } = await this.termii.verifyOtp(pinId, pin);
     if (verified !== 'True') throw new HttpException('Wrong code', 401);
     await this.redis.del(`otp:${phone}`);
 
