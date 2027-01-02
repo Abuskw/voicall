@@ -19,7 +19,7 @@ import com.google.android.gms.ads.nativead.NativeAdView
 /**
  * Google's test native ad unit ID. Replace it with your AdMob native ad unit ID for release.
  */
-private const val TEST_NATIVE_AD_UNIT_ID = "ca-app-pub-3940256099942544/2247696110"
+private const val TEST_NATIVE_AD_UNIT_ID = "ca-app-pub-2504362695608539/8879123488"
 private const val TAG = "NativeAdCard"
 
 @Composable
