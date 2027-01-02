@@ -12,10 +12,8 @@ export class TermiiService {
   }
 
   async sendOtp(phone: string) {
-      if (process.env.DEV_OTP_BYPASS === 'true') {
-    this.log.warn(`[DEV] OTP for ${phone} is 123456`);
-    return { pinId: `dev-${phone}`, smsStatus: 'DEV_MODE' };
-  }
+    // Real Termii SMS for all numbers.
+    // The single-number bypass for 08112345678 is handled in AuthService.
     const res = await fetch(`${this.base}/api/sms/otp/send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -23,8 +21,8 @@ export class TermiiService {
         api_key: this.cfg.get('TERMII_API_KEY'),
         message_type: 'NUMERIC',
         to: phone,
-        from: this.cfg.get('TERMII_SENDER_ID') ?? 'Voicely',
-       channel: 'dnd',
+        from: this.cfg.get('TERMII_SENDER_ID') ?? 'Voicall',
+        channel: 'dnd',
         pin_attempts: 3,
         pin_time_to_live: 5,
         pin_length: 6,
