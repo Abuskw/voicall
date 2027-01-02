@@ -143,8 +143,11 @@ async uploadAvatar(
       // Real Termii flow for all other numbers
       const pinId = await this.redis.get(`otp:${phone}`);
       if (!pinId) throw new HttpException('OTP expired', 400);
-      const { verified } = await this.termii.verifyOtp(pinId, pin);
-      if (verified !== 'True') throw new HttpException('Wrong code', 401);
+    const result = await this.termii.verifyOtp(pinId, pin);
+const verifiedStr = String(result.verified).toLowerCase();
+if (verifiedStr !== 'true') {
+  throw new HttpException('Wrong code', 401);
+}
       await this.redis.del(`otp:${phone}`);
 
       user = await this.users.findOne({ where: { phone } });
