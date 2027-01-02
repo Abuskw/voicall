@@ -8,7 +8,7 @@ export class TermiiService {
   constructor(private cfg: ConfigService) {}
 
   private get base() {
-    return this.cfg.get<string>('TERMII_BASE_URL') ?? 'https://v4.api.termii.com/';
+    return this.cfg.get<string>('TERMII_BASE_URL') ?? 'https://api.ng.termii.com';
   }
 
   async sendOtp(phone: string) {
