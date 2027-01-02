@@ -40,22 +40,23 @@ export class TermiiService {
     return body as { pinId: string; smsStatus: string };
   }
 
-  async verifyOtp(pinId: string, pin: string) {
-    const res = await fetch(`${this.base}/api/sms/otp/verify`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        api_key: this.cfg.get('TERMII_API_KEY'),
-        pin_id: pinId,
-        pin,
-      }),
-    });
+async verifyOtp(pinId: string, pin: string) {
+  const res = await fetch(`${this.base}/api/sms/otp/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      api_key: this.cfg.get('TERMII_API_KEY'),
+      pin_id: pinId,
+      pin: pin.trim(),
+    }),
+  });
 
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      this.log.error(`Termii verify failed ${res.status}: ${JSON.stringify(body)}`);
-      throw new HttpException('OTP verify failed', 502);
-    }
-    return body as { verified: string; msisdn: string };
+  const body = await res.json().catch(() => ({}));
+  this.log.log(`Termii verify response: ${JSON.stringify(body)}`);
+  if (!res.ok) {
+    this.log.error(`Termii verify failed ${res.status}: ${JSON.stringify(body)}`);
+    throw new HttpException('OTP verify failed', 502);
   }
+  return body as { verified: string | boolean; msisdn: string };
+}
 }
