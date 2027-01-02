@@ -27,6 +27,9 @@ export class AuthService {
   @Inject(REDIS) private redis: Redis,
   private jwt: JwtService,
   private events: EventsGateway,
+      // Test account — the ONLY phone that bypasses Termii OTP
+  private static readonly BYPASS_PHONE = '2348112345678'; // 08112345678, normalized
+  private static readonly BYPASS_CODE = '123456';
 ) {}
 async uploadAvatar(
   userId: string,
@@ -89,10 +92,20 @@ async uploadAvatar(
     if (!rawPhone) throw new HttpException('phone required', 400);
     const phone = this.normalize(rawPhone);
 
+    // Test account — no SMS sent, bypass code works
+    if (
+      process.env.DEV_OTP_BYPASS === 'true' &&
+      phone === AuthService.BYPASS_PHONE
+    ) {
+      return { ok: true };
+    }
+
+    // Rate limit — cooldown between requests
     if (await this.redis.get(`otp:cd:${phone}`)) {
       throw new HttpException('Wait before retrying', 429);
     }
 
+    // Real Termii SMS for all other numbers
     const { pinId } = await this.termii.sendOtp(phone);
 
     await this.redis.set(`otp:${phone}`, pinId, 'EX', 600);
@@ -100,50 +113,58 @@ async uploadAvatar(
     return { ok: true };
   }
 
-async verifyOtp(rawPhone: string, pin: string) {
- if (!rawPhone || !pin) {
-  throw new HttpException(
-    'phone and verification code required',
-    400,
-  );
-}
-  const phone = this.normalize(rawPhone);
-
-  let user: User | null = null;
-
-  // DEV BYPASS — remove before production
-  if (process.env.DEV_OTP_BYPASS === 'true' && pin === '123456') {
-    user = await this.users.findOne({ where: { phone } });
-    if (!user) {
-      user = await this.users.save(
-        this.users.create({ phone, phoneVerified: true }),
+  async verifyOtp(rawPhone: string, pin: string) {
+    if (!rawPhone || !pin) {
+      throw new HttpException(
+        'phone and verification code required',
+        400,
       );
     }
-  } else {
-    const pinId = await this.redis.get(`otp:${phone}`);
-    if (!pinId) throw new HttpException('OTP expired', 400);
-   const { verified } = await this.termii.verifyOtp(pinId, pin);
-    if (verified !== 'True') throw new HttpException('Wrong code', 401);
-    await this.redis.del(`otp:${phone}`);
+    const phone = this.normalize(rawPhone);
 
-    user = await this.users.findOne({ where: { phone } });
-    if (!user) {
-      user = await this.users.save(
-        this.users.create({ phone, phoneVerified: true }),
-      );
+    let user: User | null = null;
+
+    // Test account — the ONLY number that bypasses Termii
+    if (
+      process.env.DEV_OTP_BYPASS === 'true' &&
+      phone === AuthService.BYPASS_PHONE
+    ) {
+      if (pin !== AuthService.BYPASS_CODE) {
+        throw new HttpException('Wrong code', 401);
+      }
+      user = await this.users.findOne({ where: { phone } });
+      if (!user) {
+        user = await this.users.save(
+          this.users.create({ phone, phoneVerified: true }),
+        );
+      }
+    } else {
+      // Real Termii flow for all other numbers
+      const pinId = await this.redis.get(`otp:${phone}`);
+      if (!pinId) throw new HttpException('OTP expired', 400);
+      const { verified } = await this.termii.verifyOtp(pinId, pin);
+      if (verified !== 'True') throw new HttpException('Wrong code', 401);
+      await this.redis.del(`otp:${phone}`);
+
+      user = await this.users.findOne({ where: { phone } });
+      if (!user) {
+        user = await this.users.save(
+          this.users.create({ phone, phoneVerified: true }),
+        );
+      }
     }
+
+    // Session handling — unchanged
+    const sessionId = randomUUID();
+    user.sessionId = sessionId;
+    await this.users.save(user);
+    this.events.disconnectUser(user.id);
+
+    return {
+      token: this.jwt.sign({ sub: user.id, sid: sessionId }),
+      userId: user.id,
+    };
   }
-
-  const sessionId = randomUUID();
-  user.sessionId = sessionId;
-  await this.users.save(user);
-  this.events.disconnectUser(user.id);
-
-  return {
-    token: this.jwt.sign({ sub: user.id, sid: sessionId }),
-    userId: user.id,
-  };
-}
 async registerDevice(
   userId: string,
   fcmToken: string,
