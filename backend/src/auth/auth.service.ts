@@ -27,10 +27,11 @@ export class AuthService {
   @Inject(REDIS) private redis: Redis,
   private jwt: JwtService,
   private events: EventsGateway,
-      // Test account — the ONLY phone that bypasses Termii OTP
+
+) {}
+        // Test account — the ONLY phone that bypasses Termii OTP
   private static readonly BYPASS_PHONE = '2348112345678'; // 08112345678, normalized
   private static readonly BYPASS_CODE = '123456';
-) {}
 async uploadAvatar(
   userId: string,
   file: { buffer: Buffer; mimetype: string },
